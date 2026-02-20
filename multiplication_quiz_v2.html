@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>九九乘法表练习</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .container {
+    background: white;
+    border-radius: 24px;
+    padding: 36px 32px;
+    max-width: 540px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  h1 { text-align: center; font-size: 1.8rem; color: #4a3f8f; margin-bottom: 6px; }
+  .subtitle { text-align: center; color: #888; font-size: 0.95rem; margin-bottom: 20px; }
+
+  /* TAB NAV */
+  .tab-nav {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    background: #f3f0ff;
+    border-radius: 14px;
+    padding: 5px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 9px 0;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: transparent;
+    color: #9f86e0;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .tab-btn.active { background: white; color: #4a3f8f; box-shadow: 0 2px 8px rgba(102,126,234,0.18); }
+  .tab-btn .badge {
+    position: absolute;
+    top: 3px; right: 8px;
+    background: #ef4444;
+    color: white;
+    font-size: 0.68rem;
+    font-weight: 700;
+    border-radius: 99px;
+    padding: 1px 5px;
+    min-width: 16px;
+    text-align: center;
+    display: none;
+  }
+  .tab-btn .badge.show { display: inline-block; }
+
+  /* QUIZ SECTION */
+  .progress-bar-wrap { background: #eee; border-radius: 20px; height: 10px; margin-bottom: 8px; overflow: hidden; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); border-radius: 20px; transition: width 0.4s ease; }
+  .progress-label { text-align: right; font-size: 0.82rem; color: #aaa; margin-bottom: 16px; }
+  .question-card {
+    background: linear-gradient(135deg, #f5f3ff, #ede9fe);
+    border-radius: 16px; padding: 28px 20px; text-align: center; margin-bottom: 24px;
+  }
+  .question-number { font-size: 0.85rem; color: #9f86e0; margin-bottom: 8px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+  .question-text { font-size: 2.2rem; font-weight: 700; color: #3b2d8f; }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+  .option-btn {
+    padding: 16px; font-size: 1.3rem; font-weight: 600;
+    border: 2px solid #ddd; border-radius: 14px; background: white;
+    cursor: pointer; transition: all 0.2s; color: #333;
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: #667eea; background: #f0edff;
+    transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102,126,234,0.25);
+  }
+  .option-btn.correct { background: #d4f7e4; border-color: #22c55e; color: #15803d; }
+  .option-btn.wrong   { background: #fee2e2; border-color: #ef4444; color: #b91c1c; }
+  .option-btn:disabled { cursor: default; }
+  .feedback { text-align: center; font-size: 1.1rem; font-weight: 600; min-height: 32px; margin-bottom: 8px; color: #555; }
+  .feedback.correct { color: #16a34a; }
+  .feedback.wrong   { color: #dc2626; }
+  .next-btn {
+    display: block; width: 100%; padding: 14px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white; font-size: 1.1rem; font-weight: 600;
+    border: none; border-radius: 14px; cursor: pointer; margin-top: 12px;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .next-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .next-btn:disabled { opacity: 0.4; cursor: default; transform: none; }
+
+  /* RESULT */
+  .result-card { text-align: center; display: none; }
+  .result-emoji { font-size: 4rem; margin-bottom: 12px; }
+  .result-title { font-size: 1.6rem; font-weight: 700; color: #4a3f8f; margin-bottom: 8px; }
+  .result-score { font-size: 1.1rem; color: #666; margin-bottom: 4px; }
+  .result-msg   { font-size: 1rem; color: #888; margin-bottom: 20px; }
+  .result-detail {
+    background: #f8f7ff; border-radius: 12px; padding: 14px 18px;
+    margin-bottom: 20px; text-align: left; max-height: 180px; overflow-y: auto;
+  }
+  .result-detail p { font-size: 0.9rem; margin-bottom: 6px; color: #555; }
+  .result-detail .r-correct { color: #16a34a; }
+  .result-detail .r-wrong   { color: #dc2626; }
+  .stars { font-size: 1.8rem; margin-bottom: 10px; }
+  .btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .restart-btn {
+    padding: 13px 28px; background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white; font-size: 1rem; font-weight: 600;
+    border: none; border-radius: 14px; cursor: pointer; transition: opacity 0.2s;
+  }
+  .restart-btn:hover { opacity: 0.9; }
+  .weak-btn {
+    padding: 13px 28px; background: linear-gradient(135deg, #f97316, #ef4444);
+    color: white; font-size: 1rem; font-weight: 600;
+    border: none; border-radius: 14px; cursor: pointer; transition: opacity 0.2s;
+    display: none;
+  }
+  .weak-btn:hover { opacity: 0.9; }
+
+  /* WRONG NOTE SECTION */
+  .wrong-section { display: none; }
+  .section-title { font-size: 1.05rem; font-weight: 700; color: #4a3f8f; margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+  .empty-note { text-align: center; color: #bbb; font-size: 0.95rem; padding: 40px 0; }
+  .wrong-list { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; }
+  .wrong-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fff5f5; border: 1.5px solid #fecaca; border-radius: 12px; padding: 12px 16px;
+  }
+  .wrong-item .eq { font-size: 1.15rem; font-weight: 700; color: #b91c1c; }
+  .wrong-item .meta { font-size: 0.82rem; color: #999; margin-top: 2px; }
+  .wrong-item .count-badge {
+    background: #ef4444; color: white; font-size: 0.78rem; font-weight: 700;
+    border-radius: 99px; padding: 2px 9px; white-space: nowrap;
+  }
+  .wrong-item .mastered-badge {
+    background: #22c55e; color: white; font-size: 0.78rem; font-weight: 700;
+    border-radius: 99px; padding: 2px 9px; white-space: nowrap;
+  }
+  .clear-btn {
+    margin-top: 16px; width: 100%; padding: 11px;
+    background: white; color: #ef4444; font-size: 0.92rem; font-weight: 600;
+    border: 2px solid #fecaca; border-radius: 12px; cursor: pointer; transition: all 0.2s;
+  }
+  .clear-btn:hover { background: #fee2e2; }
+  .stats-row {
+    display: flex; gap: 10px; margin-bottom: 16px;
+  }
+  .stat-box {
+    flex: 1; background: #f8f7ff; border-radius: 12px; padding: 12px 8px; text-align: center;
+  }
+  .stat-box .num { font-size: 1.5rem; font-weight: 700; color: #4a3f8f; }
+  .stat-box .lbl { font-size: 0.75rem; color: #aaa; margin-top: 2px; }
+  .stat-box.red .num { color: #ef4444; }
+  .stat-box.green .num { color: #22c55e; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🌟 九九乘法表练习</h1>
+  <p class="subtitle">每次随机出题，答对就加星！</p>
+
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('quiz')" id="tab-quiz">📝 练习</button>
+    <button class="tab-btn" onclick="switchTab('wrong')" id="tab-wrong">
+      ❌ 错题本
+      <span class="badge" id="wrong-badge">0</span>
+    </button>
+  </div>
+
+  <!-- QUIZ TAB -->
+  <div id="quiz-tab">
+    <div id="quiz-section">
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+      </div>
+      <div class="progress-label" id="progress-label">0 / 10</div>
+      <div class="question-card">
+        <div class="question-number" id="question-number">第 1 题</div>
+        <div class="question-text" id="question-text">? × ? = ?</div>
+      </div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="next-btn" id="next-btn" disabled onclick="nextQuestion()">下一题 →</button>
+    </div>
+
+    <div class="result-card" id="result-card">
+      <div class="result-emoji" id="result-emoji">🎉</div>
+      <div class="stars" id="result-stars"></div>
+      <div class="result-title" id="result-title">太棒了！</div>
+      <div class="result-score" id="result-score"></div>
+      <div class="result-msg"   id="result-msg"></div>
+      <div class="result-detail" id="result-detail"></div>
+      <div class="btn-row">
+        <button class="restart-btn" onclick="startQuiz()">再来一次 🔄</button>
+        <button class="weak-btn" id="weak-btn" onclick="startWeakQuiz()">专练错题 🎯</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WRONG NOTE TAB -->
+  <div id="wrong-tab" class="wrong-section">
+    <div class="stats-row">
+      <div class="stat-box red">
+        <div class="num" id="stat-total-wrong">0</div>
+        <div class="lbl">累计错误次数</div>
+      </div>
+      <div class="stat-box">
+        <div class="num" id="stat-kinds">0</div>
+        <div class="lbl">待攻克题目</div>
+      </div>
+      <div class="stat-box green">
+        <div class="num" id="stat-mastered">0</div>
+        <div class="lbl">已掌握题目</div>
+      </div>
+    </div>
+    <div class="section-title">📋 错题记录（按出错次数排序）</div>
+    <div class="wrong-list" id="wrong-list"></div>
+    <button class="clear-btn" onclick="clearWrongNotes()">🗑️ 清空错题记录</button>
+  </div>
+</div>
+
+<script>
+// ── Storage helpers ──────────────────────────────────────────────
+const STORE_KEY = 'multiply_wrong_v1';
+
+function loadWrong() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }
+  catch(e) { return {}; }
+}
+function saveWrong(data) {
+  localStorage.setItem(STORE_KEY, JSON.stringify(data));
+}
+function wrongKey(a, b) {
+  return a <= b ? `${a}x${b}` : `${b}x${a}`;
+}
+function addWrong(a, b) {
+  const data = loadWrong();
+  const k = wrongKey(a, b);
+  if (!data[k]) data[k] = { a: Math.min(a,b), b: Math.max(a,b), wrong: 0, correct: 0 };
+  data[k].wrong++;
+  data[k].correct = 0; // reset consecutive correct streak
+  saveWrong(data);
+  updateBadge();
+}
+function addCorrectStreak(a, b) {
+  const data = loadWrong();
+  const k = wrongKey(a, b);
+  if (data[k]) {
+    data[k].correct = (data[k].correct || 0) + 1;
+    saveWrong(data);
+  }
+}
+
+// ── Badge ─────────────────────────────────────────────────────────
+function updateBadge() {
+  const data = loadWrong();
+  const pending = Object.values(data).filter(v => (v.correct || 0) < 3).length;
+  const badge = document.getElementById('wrong-badge');
+  badge.textContent = pending;
+  badge.classList.toggle('show', pending > 0);
+}
+
+// ── Tab switching ─────────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('quiz-tab').style.display   = tab === 'quiz'  ? '' : 'none';
+  document.getElementById('wrong-tab').style.display  = tab === 'wrong' ? '' : 'none';
+  document.getElementById('tab-quiz').classList.toggle('active',  tab === 'quiz');
+  document.getElementById('tab-wrong').classList.toggle('active', tab === 'wrong');
+  if (tab === 'wrong') renderWrongList();
+}
+
+// ── Wrong list render ─────────────────────────────────────────────
+function renderWrongList() {
+  const data = loadWrong();
+  const list = document.getElementById('wrong-list');
+  const entries = Object.values(data).sort((a, b) => b.wrong - a.wrong);
+
+  let totalWrong = 0, pending = 0, mastered = 0;
+  entries.forEach(e => {
+    totalWrong += e.wrong;
+    if ((e.correct || 0) >= 3) mastered++;
+    else pending++;
+  });
+  document.getElementById('stat-total-wrong').textContent = totalWrong;
+  document.getElementById('stat-kinds').textContent = pending;
+  document.getElementById('stat-mastered').textContent = mastered;
+
+  if (entries.length === 0) {
+    list.innerHTML = '<div class="empty-note">🎉 暂无错题记录，继续加油！</div>';
+    return;
+  }
+
+  list.innerHTML = '';
+  entries.forEach(e => {
+    const isMastered = (e.correct || 0) >= 3;
+    const div = document.createElement('div');
+    div.className = 'wrong-item';
+    const left = document.createElement('div');
+    left.innerHTML = `
+      <div class="eq">${e.a} × ${e.b} = ${e.a * e.b}</div>
+      <div class="meta">答错 ${e.wrong} 次${isMastered ? ' · 已连续答对3次' : (e.correct > 0 ? ' · 连续答对 '+e.correct+' 次' : '')}</div>
+    `;
+    const right = document.createElement('span');
+    right.className = isMastered ? 'mastered-badge' : 'count-badge';
+    right.textContent = isMastered ? '✅ 已掌握' : `错误 ${e.wrong} 次`;
+    div.appendChild(left);
+    div.appendChild(right);
+    list.appendChild(div);
+  });
+}
+
+function clearWrongNotes() {
+  if (!confirm('确定要清空所有错题记录吗？')) return;
+  localStorage.removeItem(STORE_KEY);
+  updateBadge();
+  renderWrongList();
+}
+
+// ── Quiz logic ────────────────────────────────────────────────────
+const TOTAL = 10;
+let questions = [], current = 0, score = 0, answered = false;
+let history = [], isWeakMode = false;
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function generateOptions(correct) {
+  const opts = new Set([correct]);
+  const deltas = [-3, -2, -1, 1, 2, 3, 4, -4];
+  shuffle(deltas);
+  for (const d of deltas) {
+    const v = correct + d;
+    if (v > 0 && v <= 81) opts.add(v);
+    if (opts.size >= 4) break;
+  }
+  while (opts.size < 4) {
+    const v = Math.floor(Math.random() * 80) + 1;
+    if (v !== correct) opts.add(v);
+  }
+  return shuffle([...opts]);
+}
+
+function generateQuestions() {
+  const pool = [];
+  for (let a = 1; a <= 9; a++)
+    for (let b = a; b <= 9; b++)
+      pool.push({ a, b, ans: a * b });
+  shuffle(pool);
+  return pool.slice(0, TOTAL).map(q => ({ ...q, options: generateOptions(q.ans) }));
+}
+
+function startWeakQuiz() {
+  const data = loadWrong();
+  const weak = Object.values(data).filter(v => (v.correct || 0) < 3);
+  if (weak.length === 0) { alert('🎉 没有需要加强的错题了！'); return; }
+  isWeakMode = true;
+  const pool = [];
+  // weight by wrong count
+  weak.forEach(e => {
+    for (let i = 0; i < Math.max(1, e.wrong); i++) pool.push({ a: e.a, b: e.b });
+  });
+  shuffle(pool);
+  const selected = pool.slice(0, Math.min(TOTAL, pool.length));
+  questions = selected.map(q => ({
+    ...q, ans: q.a * q.b, options: generateOptions(q.a * q.b)
+  }));
+  current = 0; score = 0; history = [];
+  document.getElementById('quiz-section').style.display = '';
+  document.getElementById('result-card').style.display = 'none';
+  showQuestion(true);
+  switchTab('quiz');
+}
+
+function startQuiz() {
+  isWeakMode = false;
+  questions = generateQuestions();
+  current = 0; score = 0; history = [];
+  document.getElementById('quiz-section').style.display = '';
+  document.getElementById('result-card').style.display = 'none';
+  showQuestion(false);
+}
+
+function showQuestion(weakMode) {
+  answered = false;
+  const q = questions[current];
+  const label = weakMode ? '错题专练' : `第 ${current + 1} 题`;
+  document.getElementById('question-number').textContent = label + ` (${current+1}/${questions.length})`;
+  document.getElementById('question-text').textContent = `${q.a} × ${q.b} = ?`;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('next-btn').disabled = true;
+  document.getElementById('next-btn').textContent =
+    current === questions.length - 1 ? '查看结果 🏆' : '下一题 →';
+  const pct = (current / questions.length) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = `${current} / ${questions.length}`;
+
+  const optDiv = document.getElementById('options');
+  optDiv.innerHTML = '';
+  q.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt;
+    btn.onclick = () => selectAnswer(btn, opt, q.ans, q.a, q.b);
+    optDiv.appendChild(btn);
+  });
+}
+
+function selectAnswer(btn, selected, correct, qa, qb) {
+  if (answered) return;
+  answered = true;
+  document.querySelectorAll('.option-btn').forEach(b => {
+    b.disabled = true;
+    if (parseInt(b.textContent) === correct) b.classList.add('correct');
+  });
+  const fb = document.getElementById('feedback');
+  if (selected === correct) {
+    score++;
+    btn.classList.add('correct');
+    addCorrectStreak(qa, qb);
+    const msgs = ['🎉 太棒了！答对了！','⭐ 正确！你真厉害！','✨ 完全正确！','🌟 答对了，继续加油！'];
+    fb.textContent = msgs[Math.floor(Math.random() * msgs.length)];
+    fb.className = 'feedback correct';
+    history.push({ q: questions[current], userAns: selected, ok: true });
+  } else {
+    btn.classList.add('wrong');
+    addWrong(qa, qb);
+    fb.textContent = `❌ 答错了！正确答案是 ${correct}`;
+    fb.className = 'feedback wrong';
+    history.push({ q: questions[current], userAns: selected, ok: false });
+  }
+  document.getElementById('next-btn').disabled = false;
+  updateBadge();
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) showResult();
+  else showQuestion(isWeakMode);
+}
+
+function showResult() {
+  document.getElementById('quiz-section').style.display = 'none';
+  document.getElementById('result-card').style.display = 'block';
+  document.getElementById('progress-bar').style.width = '100%';
+  document.getElementById('progress-label').textContent = `${questions.length} / ${questions.length}`;
+
+  const pct = score / questions.length;
+  let emoji, title, msg, stars;
+  if (pct === 1)       { emoji='🏆'; title='满分！太厉害啦！'; msg='全部答对，继续保持！'; stars='⭐⭐⭐⭐⭐'; }
+  else if (pct >= 0.8) { emoji='🌟'; title='非常优秀！'; msg='只差一点点就满分啦，再练练就完美了！'; stars='⭐⭐⭐⭐'; }
+  else if (pct >= 0.6) { emoji='😊'; title='还不错哦！'; msg='有进步！把错题多练几遍就能变强！'; stars='⭐⭐⭐'; }
+  else if (pct >= 0.4) { emoji='💪'; title='继续加油！'; msg='多练几次，你一定可以的！'; stars='⭐⭐'; }
+  else                 { emoji='🌱'; title='加油，别灰心！'; msg='熟能生巧，每天练一练就会越来越好！'; stars='⭐'; }
+
+  document.getElementById('result-emoji').textContent = emoji;
+  document.getElementById('result-stars').textContent = stars;
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-score').textContent = `答对 ${score} 题 / 共 ${questions.length} 题`;
+  document.getElementById('result-msg').textContent = msg;
+
+  const detail = document.getElementById('result-detail');
+  detail.innerHTML = '<p style="font-weight:600;color:#555;margin-bottom:8px;">📋 本次答题详情：</p>';
+  history.forEach((h, i) => {
+    const p = document.createElement('p');
+    p.className = h.ok ? 'r-correct' : 'r-wrong';
+    p.textContent = (h.ok ? '✅' : '❌') +
+      ` 第${i+1}题：${h.q.a} × ${h.q.b} = ${h.q.ans}` +
+      (h.ok ? '' : `  （你选了 ${h.userAns}）`);
+    detail.appendChild(p);
+  });
+
+  // show "专练错题" button if there are pending weak questions
+  const data = loadWrong();
+  const hasPending = Object.values(data).some(v => (v.correct || 0) < 3);
+  document.getElementById('weak-btn').style.display = hasPending ? '' : 'none';
+}
+
+// ── Init ──────────────────────────────────────────────────────────
+updateBadge();
+startQuiz();
+</script>
+</body>
+</html>
